@@ -18,3 +18,29 @@ model User {
   email String  @unique
   name  String?
 }
+
+model Candidate {
+  id             Int                 @id @default(autoincrement())
+  firstName      String
+  lastName       String
+  email          String              @unique
+  phone          String
+  address        String?
+  education      String?
+  workExperience String?
+  createdAt      DateTime            @default(now())
+  updatedAt      DateTime            @updatedAt
+  documents      CandidateDocument[]
+}
+
+model CandidateDocument {
+  id         Int       @id @default(autoincrement())
+  candidateId Int
+  fileName   String
+  mimeType   String
+  storageKey String
+  createdAt  DateTime  @default(now())
+  candidate  Candidate @relation(fields: [candidateId], references: [id], onDelete: Cascade)
+
+  @@index([candidateId])
+}
