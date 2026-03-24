@@ -4,9 +4,20 @@ import {
   DuplicateCandidateEmailError,
   ValidationError,
 } from '../domain/errors/domainErrors';
+import { logger } from '../infrastructure/logger';
 
 export function errorHandler(err: unknown, req: Request, res: Response, next: NextFunction): void {
+  const requestContext = {
+    method: req.method,
+    path: req.path,
+  };
+
   if (err instanceof ValidationError) {
+    logger.warn('errorHandler: validation error', {
+      ...requestContext,
+      code: 'VALIDATION_ERROR',
+      fields: err.details.map((d) => d.field),
+    });
     res.status(400).json({
       success: false,
       error: {
@@ -19,6 +30,10 @@ export function errorHandler(err: unknown, req: Request, res: Response, next: Ne
   }
 
   if (err instanceof DuplicateCandidateEmailError) {
+    logger.warn('errorHandler: duplicate candidate email', {
+      ...requestContext,
+      code: 'CANDIDATE_EMAIL_CONFLICT',
+    });
     res.status(409).json({
       success: false,
       error: {
@@ -30,6 +45,10 @@ export function errorHandler(err: unknown, req: Request, res: Response, next: Ne
   }
 
   if (err instanceof CandidateNotFoundError) {
+    logger.warn('errorHandler: candidate not found', {
+      ...requestContext,
+      code: 'NOT_FOUND',
+    });
     res.status(404).json({
       success: false,
       error: {
@@ -39,6 +58,14 @@ export function errorHandler(err: unknown, req: Request, res: Response, next: Ne
     });
     return;
   }
+
+  logger.error('errorHandler: unhandled error', {
+    ...requestContext,
+    code: 'INTERNAL_ERROR',
+    errorName: err instanceof Error ? err.name : 'UnknownError',
+    message: err instanceof Error ? err.message : String(err),
+    stack: err instanceof Error ? err.stack : undefined,
+  });
 
   res.status(500).json({
     success: false,

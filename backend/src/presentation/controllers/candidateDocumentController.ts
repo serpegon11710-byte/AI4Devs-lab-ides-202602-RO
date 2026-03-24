@@ -1,10 +1,14 @@
 import { NextFunction, Request, Response } from 'express';
 import { AttachCandidateDocumentUseCase } from '../../application/services/attachCandidateDocumentUseCase';
-import { validateAttachCandidateDocumentInput } from '../../application/validators/candidateValidator';
+import { CandidateService } from '../../application/services/candidateService';
+import { CreateCandidateUseCase } from '../../application/services/createCandidateUseCase';
 import { PrismaCandidateRepository } from '../../infrastructure/repositories/prismaCandidateRepository';
 
 const candidateRepository = new PrismaCandidateRepository();
-const attachCandidateDocumentUseCase = new AttachCandidateDocumentUseCase(candidateRepository);
+const candidateService = new CandidateService(
+  new CreateCandidateUseCase(candidateRepository),
+  new AttachCandidateDocumentUseCase(candidateRepository),
+);
 
 export async function attachCandidateDocument(req: Request, res: Response, next: NextFunction): Promise<void> {
   try {
@@ -21,8 +25,7 @@ export async function attachCandidateDocument(req: Request, res: Response, next:
       return;
     }
 
-    const input = validateAttachCandidateDocumentInput(req.body);
-    const document = await attachCandidateDocumentUseCase.execute(candidateId, input);
+    const document = await candidateService.attachDocument(candidateId, req.body);
 
     res.status(201).json({
       success: true,

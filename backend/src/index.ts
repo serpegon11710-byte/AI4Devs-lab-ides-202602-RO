@@ -1,3 +1,4 @@
+import cors from 'cors';
 import express from 'express';
 import dotenv from 'dotenv';
 import { errorHandler } from './middleware/errorHandler';
@@ -8,6 +9,17 @@ dotenv.config();
 export const app = express();
 const port = 3010;
 
+const frontendOrigin =
+  process.env.FRONTEND_URL?.trim() || 'http://localhost:3000';
+
+app.use(
+  cors({
+    origin: frontendOrigin,
+    credentials: true,
+    methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
+    allowedHeaders: ['Content-Type', 'Authorization'],
+  }),
+);
 app.use(express.json());
 app.use(candidateRoutes);
 

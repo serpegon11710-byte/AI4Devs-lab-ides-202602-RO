@@ -11,9 +11,56 @@ import {
 const API_BASE_URL =
   process.env.REACT_APP_API_BASE_URL?.trim() || 'http://localhost:3010';
 
-type ApiValidationErrorPayload = {
+type CandidateCreateApiResponse = {
+  success: true;
+  data: {
+    id: number;
+    firstName: string;
+    lastName: string;
+    email: string;
+    phone: string;
+    address: string | null;
+    education: string | null;
+    workExperience: string | null;
+    createdAt: string;
+    updatedAt: string;
+  };
+  message: string;
+};
+
+type ApiValidationDetail = { field: string; message: string };
+
+type ApiErrorPayload = {
+  success?: false;
+  error?: {
+    message?: string;
+    details?: ApiValidationDetail[];
+  };
   message?: string;
   errors?: Record<string, string>;
+};
+
+const detailsToFieldErrors = (
+  details?: ApiValidationDetail[]
+): CandidateValidationErrors => {
+  if (!details?.length) return {};
+  const allowed: (keyof CandidateValidationErrors)[] = [
+    'firstName',
+    'lastName',
+    'email',
+    'phone',
+    'address',
+    'education',
+    'workExperience',
+    'cvFile',
+  ];
+  const out: CandidateValidationErrors = {};
+  for (const d of details) {
+    if (allowed.includes(d.field as keyof CandidateValidationErrors)) {
+      out[d.field as keyof CandidateValidationErrors] = d.message;
+    }
+  }
+  return out;
 };
 
 const candidateApi = axios.create({
@@ -45,7 +92,7 @@ const normalizeApiError = (error: unknown): CandidateApiError => {
     };
   }
 
-  const axiosError = error as AxiosError<ApiValidationErrorPayload>;
+  const axiosError = error as AxiosError<ApiErrorPayload>;
   if (!axiosError.response) {
     return {
       type: 'network',
@@ -53,13 +100,20 @@ const normalizeApiError = (error: unknown): CandidateApiError => {
     };
   }
 
+  const payload = axiosError.response.data;
+  const nested = payload?.error;
+
   if (axiosError.response.status >= 400 && axiosError.response.status < 500) {
+    const fieldErrors = nested?.details?.length
+      ? detailsToFieldErrors(nested.details)
+      : normalizeFieldErrors(payload?.errors);
     return {
       type: 'validation',
       message:
-        axiosError.response.data?.message ||
+        nested?.message ||
+        payload?.message ||
         'Please review the highlighted fields and try again.',
-      fieldErrors: normalizeFieldErrors(axiosError.response.data?.errors),
+      fieldErrors,
     };
   }
 
@@ -72,11 +126,11 @@ const normalizeApiError = (error: unknown): CandidateApiError => {
 export const createCandidate = async (
   payload: CandidateCreateRequest
 ): Promise<CandidateCreateResponse> => {
-  const response = await candidateApi.post<CandidateCreateResponse>(
+  const response = await candidateApi.post<CandidateCreateApiResponse>(
     '/candidates',
     payload
   );
-  return response.data;
+  return { id: String(response.data.data.id) };
 };
 
 export const uploadCandidateDocument = async (
