@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Alert, Button, Col, Form, Row } from 'react-bootstrap';
 import {
   CandidateCreateInput,
+  CandidateUploadLimits,
   CandidateValidationErrors,
   EMPTY_CANDIDATE_FORM,
 } from '../../types/candidate';
@@ -12,6 +13,9 @@ type CandidateFormProps = {
   globalError: string;
   successMessage: string;
   submitting: boolean;
+  /** From GET /config/upload; null while loading or if the request failed */
+  uploadLimits: CandidateUploadLimits | null;
+  uploadLimitsFailed: boolean;
   onSubmit: (values: CandidateCreateInput) => void;
 };
 
@@ -21,6 +25,8 @@ export const CandidateForm: React.FC<CandidateFormProps> = ({
   globalError,
   successMessage,
   submitting,
+  uploadLimits,
+  uploadLimitsFailed,
   onSubmit,
 }) => {
   const [formValues, setFormValues] =
@@ -201,9 +207,23 @@ export const CandidateForm: React.FC<CandidateFormProps> = ({
           accept=".pdf,.docx"
           onChange={handleFileChange}
           isInvalid={Boolean(fieldErrors.cvFile)}
-          aria-describedby="cvFile-error"
+          aria-describedby="cvFile-hint cvFile-error"
           data-testid="cv-file-input"
         />
+        {uploadLimits ? (
+          <Form.Text className="text-muted" id="cvFile-hint" data-testid="cv-file-hint">
+            PDF or DOCX only. Maximum file size: {uploadLimits.maxCvFileLabel}.
+          </Form.Text>
+        ) : uploadLimitsFailed ? (
+          <Form.Text className="text-warning" id="cvFile-hint" data-testid="cv-file-hint">
+            Could not load size limits from the server. You can still attach a CV; the
+            server will reject files that are too large.
+          </Form.Text>
+        ) : (
+          <Form.Text className="text-muted" id="cvFile-hint" data-testid="cv-file-hint">
+            Loading upload limits…
+          </Form.Text>
+        )}
         <Form.Control.Feedback type="invalid" id="cvFile-error">
           {fieldErrors.cvFile}
         </Form.Control.Feedback>

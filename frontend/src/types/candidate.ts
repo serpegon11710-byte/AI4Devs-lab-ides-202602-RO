@@ -1,3 +1,8 @@
+export type CandidateUploadLimits = {
+  maxCvFileBytes: number;
+  maxCvFileLabel: string;
+};
+
 export type CandidateCreateInput = {
   firstName: string;
   lastName: string;

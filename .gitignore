@@ -22,6 +22,9 @@ yarn-debug.log*
 yarn-error.log*
 backend/logs/*.log
 
+# local CV uploads (dev)
+backend/uploads/
+
 # IDE
 .idea
 .vscode

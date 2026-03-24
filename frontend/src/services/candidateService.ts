@@ -5,6 +5,7 @@ import {
   CandidateCreateRequest,
   CandidateCreateResponse,
   CandidateCreateResult,
+  CandidateUploadLimits,
   CandidateValidationErrors,
 } from '../types/candidate';
 
@@ -123,6 +124,16 @@ const normalizeApiError = (error: unknown): CandidateApiError => {
   };
 };
 
+type UploadConfigApiResponse = {
+  success: true;
+  data: CandidateUploadLimits;
+};
+
+export const fetchUploadLimits = async (): Promise<CandidateUploadLimits> => {
+  const response = await candidateApi.get<UploadConfigApiResponse>('/config/upload');
+  return response.data.data;
+};
+
 export const createCandidate = async (
   payload: CandidateCreateRequest
 ): Promise<CandidateCreateResponse> => {
@@ -139,11 +150,7 @@ export const uploadCandidateDocument = async (
 ): Promise<void> => {
   const formData = new FormData();
   formData.append('file', file);
-  await candidateApi.post(`/candidates/${candidateId}/documents`, formData, {
-    headers: {
-      'Content-Type': 'multipart/form-data',
-    },
-  });
+  await candidateApi.post(`/candidates/${candidateId}/documents`, formData);
 };
 
 export const createCandidateWithOptionalCv = async (

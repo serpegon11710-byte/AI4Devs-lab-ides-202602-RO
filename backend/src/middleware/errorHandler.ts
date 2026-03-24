@@ -1,9 +1,11 @@
 import { NextFunction, Request, Response } from 'express';
+import multer from 'multer';
 import {
   CandidateNotFoundError,
   DuplicateCandidateEmailError,
   ValidationError,
 } from '../domain/errors/domainErrors';
+import { maxCvFileLabel } from '../config/uploadLimits';
 import { logger } from '../infrastructure/logger';
 
 export function errorHandler(err: unknown, req: Request, res: Response, next: NextFunction): void {
@@ -11,6 +13,40 @@ export function errorHandler(err: unknown, req: Request, res: Response, next: Ne
     method: req.method,
     path: req.path,
   };
+
+  if (err instanceof multer.MulterError) {
+    logger.warn('errorHandler: multipart upload error', {
+      ...requestContext,
+      code: err.code,
+      message: err.message,
+    });
+    if (err.code === 'LIMIT_FILE_SIZE') {
+      const label = maxCvFileLabel();
+      res.status(400).json({
+        success: false,
+        error: {
+          code: 'VALIDATION_ERROR',
+          message: 'Validation failed',
+          details: [
+            {
+              field: 'file',
+              message: `File exceeds maximum allowed size (${label}).`,
+            },
+          ],
+        },
+      });
+      return;
+    }
+    res.status(400).json({
+      success: false,
+      error: {
+        code: 'VALIDATION_ERROR',
+        message: 'Validation failed',
+        details: [{ field: 'file', message: 'File upload could not be processed' }],
+      },
+    });
+    return;
+  }
 
   if (err instanceof ValidationError) {
     logger.warn('errorHandler: validation error', {

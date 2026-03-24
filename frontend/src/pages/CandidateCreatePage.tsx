@@ -1,10 +1,14 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { Button, Container } from 'react-bootstrap';
 import { Link, useNavigate } from 'react-router-dom';
 import { CandidateForm } from '../components/candidates/CandidateForm';
-import { createCandidateWithOptionalCv } from '../services/candidateService';
+import {
+  createCandidateWithOptionalCv,
+  fetchUploadLimits,
+} from '../services/candidateService';
 import {
   CandidateCreateInput,
+  CandidateUploadLimits,
   CandidateValidationErrors,
   EMPTY_CANDIDATE_FORM,
 } from '../types/candidate';
@@ -26,6 +30,29 @@ const CandidateCreatePage: React.FC = () => {
     null
   );
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [uploadLimits, setUploadLimits] = useState<CandidateUploadLimits | null>(
+    null
+  );
+  const [uploadLimitsFailed, setUploadLimitsFailed] = useState(false);
+
+  useEffect(() => {
+    let cancelled = false;
+    fetchUploadLimits()
+      .then((limits) => {
+        if (!cancelled) {
+          setUploadLimits(limits);
+          setUploadLimitsFailed(false);
+        }
+      })
+      .catch(() => {
+        if (!cancelled) {
+          setUploadLimitsFailed(true);
+        }
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   const canViewCandidate = useMemo(
     () => Boolean(createdCandidateId),
@@ -37,7 +64,10 @@ const CandidateCreatePage: React.FC = () => {
     setGlobalError('');
     setSuccessMessage('');
 
-    const clientValidation = validateCandidateInput(values);
+    const clientValidation = validateCandidateInput(values, {
+      maxCvFileBytes: uploadLimits?.maxCvFileBytes,
+      maxCvFileLabel: uploadLimits?.maxCvFileLabel,
+    });
     if (hasValidationErrors(clientValidation)) {
       setFieldErrors(clientValidation);
       return;
@@ -94,6 +124,8 @@ const CandidateCreatePage: React.FC = () => {
         globalError={globalError}
         successMessage={successMessage}
         submitting={isSubmitting}
+        uploadLimits={uploadLimits}
+        uploadLimitsFailed={uploadLimitsFailed}
         onSubmit={handleSubmit}
       />
 

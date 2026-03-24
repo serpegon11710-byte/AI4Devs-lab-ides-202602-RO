@@ -1,12 +1,8 @@
-import fs from 'fs/promises';
+import fs from 'fs';
 import path from 'path';
 
 const LOG_DIR = path.join(process.cwd(), 'logs');
 const LOG_FILE = path.join(LOG_DIR, 'app.log');
-
-async function ensureLogDir(): Promise<void> {
-  await fs.mkdir(LOG_DIR, { recursive: true });
-}
 
 type LogLevel = 'INFO' | 'WARN' | 'ERROR';
 
@@ -19,12 +15,13 @@ function writeLine(level: LogLevel, message: string, meta?: Record<string, unkno
   };
   const line = `${JSON.stringify(entry)}\n`;
 
-  void ensureLogDir()
-    .then(() => fs.appendFile(LOG_FILE, line))
-    .catch((writeError) => {
-      // eslint-disable-next-line no-console
-      console.error('Failed to write log file', writeError);
-    });
+  try {
+    fs.mkdirSync(LOG_DIR, { recursive: true });
+    fs.appendFileSync(LOG_FILE, line);
+  } catch (writeError) {
+    // eslint-disable-next-line no-console
+    console.error('Failed to write log file', writeError);
+  }
 
   if (level === 'ERROR') {
     // eslint-disable-next-line no-console

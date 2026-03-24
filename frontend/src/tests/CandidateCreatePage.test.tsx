@@ -2,16 +2,29 @@ import React from 'react';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import CandidateCreatePage from '../pages/CandidateCreatePage';
-import { createCandidateWithOptionalCv } from '../services/candidateService';
+import {
+  createCandidateWithOptionalCv,
+  fetchUploadLimits,
+} from '../services/candidateService';
 
 jest.mock('../services/candidateService', () => ({
   createCandidateWithOptionalCv: jest.fn(),
+  fetchUploadLimits: jest.fn(),
 }));
 
 const mockedCreateCandidateWithOptionalCv =
   createCandidateWithOptionalCv as jest.MockedFunction<
     typeof createCandidateWithOptionalCv
   >;
+
+const mockedFetchUploadLimits = fetchUploadLimits as jest.MockedFunction<
+  typeof fetchUploadLimits
+>;
+
+const MOCK_UPLOAD_LIMITS = {
+  maxCvFileBytes: 10 * 1024 * 1024,
+  maxCvFileLabel: '10 MB',
+};
 
 const fillRequiredFields = () => {
   fireEvent.change(screen.getByLabelText(/first name/i), {
@@ -31,6 +44,7 @@ const fillRequiredFields = () => {
 describe('CandidateCreatePage', () => {
   beforeEach(() => {
     mockedCreateCandidateWithOptionalCv.mockReset();
+    mockedFetchUploadLimits.mockResolvedValue(MOCK_UPLOAD_LIMITS);
   });
 
   it('shows client-side validation errors before submit', async () => {

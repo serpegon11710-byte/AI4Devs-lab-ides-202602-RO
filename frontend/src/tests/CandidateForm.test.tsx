@@ -3,6 +3,11 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import { CandidateForm } from '../components/candidates/CandidateForm';
 import { EMPTY_CANDIDATE_FORM } from '../types/candidate';
 
+const TEST_UPLOAD_LIMITS = {
+  maxCvFileBytes: 10 * 1024 * 1024,
+  maxCvFileLabel: '10 MB',
+};
+
 describe('CandidateForm', () => {
   it('renders all specified labels', () => {
     render(
@@ -11,6 +16,8 @@ describe('CandidateForm', () => {
         globalError=""
         successMessage=""
         submitting={false}
+        uploadLimits={TEST_UPLOAD_LIMITS}
+        uploadLimitsFailed={false}
         onSubmit={jest.fn()}
       />
     );
@@ -23,6 +30,7 @@ describe('CandidateForm', () => {
     expect(screen.getByLabelText(/education/i)).toBeInTheDocument();
     expect(screen.getByLabelText(/work experience/i)).toBeInTheDocument();
     expect(screen.getByLabelText(/cv file/i)).toBeInTheDocument();
+    expect(screen.getByTestId('cv-file-hint')).toHaveTextContent(/10 MB/);
   });
 
   it('submits filled values', () => {
@@ -34,6 +42,8 @@ describe('CandidateForm', () => {
         globalError=""
         successMessage=""
         submitting={false}
+        uploadLimits={TEST_UPLOAD_LIMITS}
+        uploadLimitsFailed={false}
         onSubmit={onSubmit}
       />
     );
